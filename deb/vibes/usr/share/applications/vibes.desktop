@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=2.0
+Type=Application
+Name=Vibes
+Comment=A frequency equalizer using JACK and GTK
+Exec=/usr/bin/vibes
+Icon=/usr/share/icons/vibes.png
+Terminal=false
+Categories=AudioVideo;Mixer;

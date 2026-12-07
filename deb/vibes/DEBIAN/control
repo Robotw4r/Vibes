@@ -1,0 +1,10 @@
+Package: vibes
+Version: 3.0
+Section: utils
+Priority: optional
+Architecture: amd64
+Depends: jackd2 (>=1.9.21~dfsg-3ubuntu3), libgtk-3-0
+Recommends: zenity
+Maintainer: Rob, Ziyi
+Description: Egaliseur de fréquence
+ Egaliseur de fréquence utilisant GTK et JACK

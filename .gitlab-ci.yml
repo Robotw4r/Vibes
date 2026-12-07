@@ -1,0 +1,74 @@
+stages:
+  - test
+  - build
+  - release
+
+run_tests:
+  stage: test
+  image: ubuntu:24.10
+  before_script:
+    - apt-get update
+    - apt-get install --fix-missing git build-essential cmake lcov valgrind libglib2.0-dev libfftw3-dev jackd2 libjack-jackd2-dev libcmocka-dev -y
+    - git clone https://github.com/clibs/cmocka.git
+    - cd cmocka
+    - mkdir build && cd build
+    - cmake -DCMAKE_C_STANDARD=99 ..
+    - make
+    - make install
+    - cd ../..
+  script:
+    - export CMOCKA_MESSAGE_OUTPUT=xml
+    - export CMOCKA_XML_FILE=testreport.xml
+    - make run_test
+  artifacts:
+    reports:
+      junit: testreport.xml
+
+build_image:
+  stage: build
+  image: docker:20.10.16
+  services:
+    - docker:20.10.16-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  script:
+    - docker build .
+
+build_deb:
+  stage: build
+  image: ubuntu:24.10
+  artifacts:
+    paths:
+      - ./deb/vibes.deb
+  before_script:
+    - apt-get update
+    - apt-get install --fix-missing build-essential cmake apt libgtk-3-0 libgtk-3-dev jackd2 libjack-jackd2-dev libfftw3-dev -y
+  script:
+    - make vibes
+    - chmod 755 vibes
+    - mkdir -p ./deb/vibes/usr/bin
+    - cp vibes ./deb/vibes/usr/bin
+    - chmod -R 0755 deb/vibes
+    - cd deb && dpkg -b vibes
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+release_deb:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/cli:latest
+  script:
+    - echo "releasing deb package"
+  release:
+    tag_name: "3.0"
+    name: "Release 3.0"
+    description: 'Version 3'
+    assets:
+      links:
+        - name: "vibes-3.0.deb"
+          url: "$CI_PROJECT_URL/-/jobs/$CI_JOB_ID/artifacts/file/vibes.deb"
+  dependencies:
+    - build_deb
+  variables:
+    GITLAB_TOKEN: $CI_JOB_TOKEN
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
